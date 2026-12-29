@@ -22,7 +22,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-VERSION = "0.1.4"
+VERSION = "0.1.5"
 TYPES = ("user", "feedback", "project", "reference", "playbook")
 STATUSES = ("active", "corrected", "withdrawn")
 VISIBILITY = ("private", "public")

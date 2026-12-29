@@ -14,6 +14,11 @@
 # `set -u` is an unbound-variable error.
 
 CMD=$(jq -r '.tool_input.command // empty' 2>/dev/null)
+# jq on Windows ends each line with CR LF. The CR would stay on the last word of
+# every line but the last ("main\r"), and no check below would match that word.
+CMD=${CMD//$'\r'/}
+# A line that ends in a backslash goes on in the next one.
+CMD=${CMD//\\$'\n'/ }
 [ -z "$CMD" ] && exit 0
 
 block() {
