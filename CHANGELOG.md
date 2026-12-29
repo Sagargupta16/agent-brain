@@ -5,7 +5,7 @@
 ### Fixed
 
 - On Windows, `hooks/block-dangerous.sh` checked only the last line of a command that spans several lines. jq ends each line with CR LF there, so `git push --force origin main` followed by any other line went through, and so did `--no-verify`, deleting main on the remote and `cat .env`. The hook now drops the CR first. `scripts/test_hooks.py` has cases for it that also fail on Linux without the fix.
-- On Windows, the pre-compaction reminder always showed the text for a manual `/compact`, for the same reason.
+- A command continued on the next line with a backslash went through on every system: `git push --force origin \` and then `main`. The hook now joins such lines before it reads them.
 
 ## 0.1.4 (2026-11-02)
 

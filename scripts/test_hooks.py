@@ -80,6 +80,11 @@ BASH_CASES = [
     ("git push origin --delete main\r\necho done", 2),
     ("cat .env\r\necho done", 2),
     ("git status\r\ngit push origin feat/hooks", 0),
+    # A backslash at the end of a line continues the command.
+    ("git push --force origin \\\nmain", 2),
+    ("git commit \\\n  " + NO_VERIFY + " -m x", 2),
+    ("cat \\\n  .env", 2),
+    ("git status \\\n  --short", 0),
     # Warned, not blocked.
     ("git reset --hard", 0),
     # Dashes in outbound text.

@@ -14,7 +14,6 @@ set -u
 
 payload="$(cat 2>/dev/null || true)"
 trigger="$(printf '%s' "$payload" | jq -r '.trigger // .matcher // "unknown"' 2>/dev/null || echo unknown)"
-trigger="${trigger%$'\r'}" # jq on Windows leaves a CR
 
 if [ "$trigger" = "auto" ]; then
   msg="Auto-compaction is starting. Any learnings from this session that were not saved with /save-session will be summarised away. Run /save-session in the next turn if this session produced decisions, gotchas, or corrections worth keeping."
