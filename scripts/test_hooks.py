@@ -74,6 +74,12 @@ BASH_CASES = [
     ("cat .env.example", 0),
     ('grep -rn ".env" src', 0),
     ("cat ~/.ssh/id_ed25519.pub", 0),
+    # jq on Windows writes CR LF, so every line of a longer command ends in CR.
+    ("git push --force origin main\r\necho done", 2),
+    (f"git commit -m x {NO_VERIFY}\r\necho done", 2),
+    ("git push origin --delete main\r\necho done", 2),
+    ("cat .env\r\necho done", 2),
+    ("git status\r\ngit push origin feat/hooks", 0),
     # Warned, not blocked.
     ("git reset --hard", 0),
     # Dashes in outbound text.
