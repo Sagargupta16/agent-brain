@@ -24,5 +24,6 @@ python scripts/test_hooks.py      # needs bash and jq
 
 ## Gotchas
 
+- `docs/readme/*.svg` are drawn by `python scripts/build_pictures.py` from the repo's files; never edit them by hand. Run it again after a change to the skills, subagents, hooks or `bin/brain.py`.
 - `AGENTS.md` is not a copy of this file. `install.sh` writes it into users' Codex and Kiro config as the rules digest.
 - A release bumps the version in `bin/brain.py`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and `CHANGELOG.md`; nothing checks that they agree.
