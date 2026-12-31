@@ -15,7 +15,7 @@ My agent setup, packaged so you can use it: 15 skills, 7 subagents, safety hooks
 claude plugin install agent-brain --marketplace Sagargupta16/agent-brain
 ```
 
-Every Claude Code session you start from then on has it: a skill loads when your request fits it, and the hooks look at each command before it runs. Codex and Kiro have [their own steps](#install).
+Every Claude Code session you start from then on has it: a skill loads when your request fits it, and the hooks look at each Bash command before it runs. Codex and Kiro have [their own steps](#install).
 
 **[How it works](#how-it-works) | [What's inside](#whats-inside) | [Install for your agent](#install) | [The brain](#the-brain) | [Where things are kept](#where-things-are-kept) | [Remove it](#remove-it)**
 
@@ -33,7 +33,7 @@ It encodes one opinionated workflow (DevOps and full-stack work across 60+ repos
 </p>
 
 1. **Remember.** You say "remember this", and the agent saves one fact as one Markdown file, together with where it came from. The fact in the picture is an example.
-2. **Keep.** The file sits in `~/.agent-brain` on your machine, private unless you mark it public. `INDEX.md` lists every fact in one line.
+2. **Keep.** The file sits in `~/.agent-brain` on your machine, private unless you mark it public. `INDEX.md` lists every active fact in one line.
 3. **Recall.** A later session, in the same agent or another one, searches that folder and answers with the fact and its source.
 4. **Correct.** A wrong fact is replaced and a stale one withdrawn. Neither is found again, and both stay on disk as history.
 
@@ -91,7 +91,7 @@ In Claude Code you can also call one by name: `/agent-brain:ship`.
 
 | Hook | Runs | What it does |
 | --- | --- | --- |
-| [`block-dangerous.sh`](hooks/block-dangerous.sh) | before every shell command | Blocks `rm` on a drive root or the home directory, `--no-verify` and `commit -n`, force-push to or deleting main in any flag order or refspec form, reading secret files (`.env`, SSH keys) through the shell, and em or en dashes in commit and PR text |
+| [`block-dangerous.sh`](hooks/block-dangerous.sh) | before every Bash command | Blocks `rm` on a drive root or the home directory, `--no-verify` and `commit -n`, force-push to or deleting main in any flag order or refspec form, reading secret files (`.env`, SSH keys) through the shell, and em or en dashes in commit and PR text |
 | [`check-dashes.sh`](hooks/check-dashes.sh) | before every file write or edit | Blocks new em and en dashes |
 | [`precompact-save-reminder.sh`](hooks/precompact-save-reminder.sh) | before the session is compacted | Reminds you to run `save-session` |
 
@@ -148,6 +148,8 @@ Only the memory, without skills and rules ([Codex docs on MCP](https://learn.cha
 codex mcp add agent-brain -- python3 ~/agent-brain/bin/brain.py mcp
 ```
 
+On Windows write `python` instead of `python3`.
+
 </details>
 
 <details>
@@ -174,7 +176,7 @@ Drop `--dry-run` once the plan looks right. It copies the skills to [`~/.kiro/sk
 }
 ```
 
-In Git Bash the printed paths start with `/c/`; write `C:/` instead. The subagents and the hooks are for Claude Code only. Kiro CLI 3.14.0 accepts this entry; the folders are from Kiro's docs, and a full Kiro session was not part of the check.
+In Git Bash the printed paths start with `/c/`; write `C:/` instead, and `python` where there is no `python3`. The subagents and the hooks are for Claude Code only. Kiro CLI 3.14.0 accepts this entry; the folders are from Kiro's docs, and a full Kiro session was not part of the check.
 
 </details>
 
@@ -195,10 +197,10 @@ git clone https://github.com/Sagargupta16/agent-brain ~/agent-brain
 | `--seed` | Copies the public learnings into your brain |
 | `--brain DIR` | Another folder than `~/.agent-brain` |
 | `--register-mcp` | Runs `claude mcp add` and `codex mcp add` for you. Without it, the installer prints the line for each host |
-| `--force` | Replaces skills, subagents and rules that are already there. Without it, the installer never overwrites a file it did not write |
+| `--force` | Replaces skills, subagents and rules that are already there. Without it, the installer never overwrites a file it did not write. With `--seed` it also puts the public lessons back over pages of the same name, your edits and corrections included |
 | `--dry-run` | Shows the plan and changes nothing |
 
-With the plugin installed, leave out `--host claude`, or Claude Code has each skill twice.
+With the plugin installed, run it with `--host codex` and with `--host kiro` instead. `all` and the default include Claude Code, which would then have each skill twice.
 
 On Windows, Claude Code and Codex find their config through your user profile, not `$HOME`, so a test install with a fake `HOME` still edits your real config if it registers MCP. Set `CLAUDE_CONFIG_DIR` and `CODEX_HOME` to an empty folder as well.
 
@@ -207,7 +209,7 @@ On Windows, Claude Code and Codex find their config through your user profile, n
 <details>
 <summary><b>Another agent</b></summary>
 
-**The memory** works in any client that starts stdio MCP servers. Start `python3` with the arguments `/full/path/to/agent-brain/bin/brain.py` and `mcp`; the client's own docs say in which file. Then paste [`AGENTS.md`](AGENTS.md) into the rules of that agent, so that it looks before it answers.
+**The memory** works in any client that starts stdio MCP servers. Start `python3` (on Windows `python`) with the arguments `/full/path/to/agent-brain/bin/brain.py` and `mcp`; the client's own docs say in which file. Then paste [`AGENTS.md`](AGENTS.md) into the rules of that agent, so that it looks before it answers.
 
 **The skills** can be copied on their own:
 
@@ -279,7 +281,7 @@ Codex:
 codex mcp remove agent-brain
 ```
 
-What `install.sh` copied you delete by hand, from the folders in the table above: the skills by their names, and in `AGENTS.md` the block between `<!-- agent-brain:begin -->` and `<!-- agent-brain:end -->`. Your facts stay in `~/.agent-brain` until you delete that folder yourself.
+What `install.sh` copied you delete by hand, from the folders in the table above: the skills and subagents by their names, the rules `always-on.md`, `python.md`, `js.md` and `infra.md`, and in `~/.codex/AGENTS.md` and `~/.kiro/steering/agent-brain.md` the block between `<!-- agent-brain:begin -->` and `<!-- agent-brain:end -->`. Your facts stay in `~/.agent-brain` until you delete that folder yourself.
 
 ## Share what your agents learned
 
@@ -299,7 +301,7 @@ python scripts/check.py
 python scripts/test_hooks.py
 ```
 
-Both run in CI with `skillcheck` on every push to `main` and every pull request.
+Both run in CI with `skillcheck` on every push to `main` and every pull request to it.
 
 ## Credits
 
