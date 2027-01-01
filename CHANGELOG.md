@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.6 (2027-01-01)
+
+### Added
+
+- `hooks/secret-guard.sh` stops a `git commit` that would take in a key or token: in what is staged, in what a `git add` in the same command adds, with `-a`, or in a file the commit names, also when `git init` runs in the same command. Placeholders such as `password = "${DB_PASSWORD}"` pass. It names the file and never the value. The same hook ships in the `dev-rules` plugin of `claude-skills`. `scripts/test_hooks.py` has 40 cases for it.
+
+### Fixed
+
+- A line break in the description, source or reason of a fact could end the page's header early. What followed was read as its own keys, so a private page could come out of `brain export` as a public one. `brain` now writes each of these on one line.
+- `remember`, `correct` and `forget` refuse a token, key or JWT in the source and the reason too, not only in the description and the text.
+- `hooks/block-dangerous.sh` did not see a quoted branch name: `git push --force origin "main"` went through. It now reads a command's words with their quotes, and looks inside `bash -c '...'` as well.
+- `hooks/block-dangerous.sh` no longer stops a search for the text `--no-verify`, such as `git log -S "--no-verify"`. It looks for the flag only in the git commands that take it.
+- No hook looked at Claude Code's PowerShell tool, which Claude can use in place of Bash on Windows. `block-dangerous.sh` now runs for it and knows PowerShell's own words, such as `Remove-Item -Recurse` on a drive root and `Get-Content .env`.
+
 ## 0.1.5 (2026-12-29)
 
 ### Fixed

@@ -525,7 +525,7 @@ INSTALL = Install(
     items=[
         ("save-session", "a skill, keeps what was learned"),
         ("code-reviewer", "a subagent, reads the changes"),
-        ("block-dangerous", "a hook, checks Bash commands"),
+        ("block-dangerous", "a hook, checks shell commands"),
         ("brain", "the memory, as a command"),
     ],
     pick=2,

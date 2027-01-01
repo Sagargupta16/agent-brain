@@ -9,7 +9,7 @@ Public, sanitized export of the personal agent harness (skills, subagents, hooks
 ```
 python bin/brain.py --dir /tmp/b recall <words>
 python scripts/check.py
-python scripts/test_hooks.py      # needs bash and jq
+python scripts/test_hooks.py      # needs bash, git and jq
 ./install.sh --host all --seed --dry-run
 ```
 
@@ -18,6 +18,7 @@ python scripts/test_hooks.py      # needs bash and jq
 ## Rules here
 
 - Everything here is public. The source of truth for skills, rules and hooks is `~/.claude/`; this repo holds sanitized copies. Port changes by hand and re-sanitize: no personal names, home paths, private project names, employer details, account IDs or PR numbers from private history.
+- `hooks/secret-guard.sh` and `hooks/lib/git-commands.sh` are copies from `plugins/dev-rules/hooks/` in `claude-skills`: change them there first, then copy.
 - Python 3.10+ standard library and POSIX shell only; no dependencies.
 - Learnings in `brain/learnings/` are one lesson per file, the failure paired with the fix, `visibility: public`. `brain lint` must pass.
 - The installer never overwrites files it did not write without `--force`, and never edits a harness JSON config itself: it prints the MCP line (`--register-mcp` runs the hosts' own `mcp add`).
