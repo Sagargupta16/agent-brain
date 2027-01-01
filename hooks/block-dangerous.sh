@@ -1,24 +1,28 @@
 #!/usr/bin/env bash
-# PreToolUse hook on Bash: block destructive or rule-breaking commands.
+# PreToolUse hook on Bash and PowerShell: block destructive or rule-breaking commands.
 # Exit 2 = block (stderr is shown to Claude). Exit 0 = allow.
 #
 # Pure bash after the single jq call: each extra process (grep, $(...)) costs
 # ~30 ms on Git Bash, and a PreToolUse hook that hits its timeout lets the
 # command run unchecked.
 #
-# The command is split into words, so flag order does not matter:
-# `git push origin main --force`, `git push origin +main` and
+# The command is split into words, so flag order and quotes do not matter:
+# `git push origin main --force`, `git push origin "+main"` and
 # `git push --force-with-lease origin HEAD:main` are all caught.
 #
 # No `set -u`: macOS ships bash 3.2, where expanding an empty array under
 # `set -u` is an unbound-variable error.
 
-CMD=$(jq -r '.tool_input.command // empty' 2>/dev/null)
+source "${BASH_SOURCE[0]%/*}/lib/git-commands.sh"
+
+CMD=$(jq -r '(.tool_name // "Bash"), (.tool_input.command // "")' 2>/dev/null)
 # jq on Windows ends each line with CR LF. The CR would stay on the last word of
 # every line but the last ("main\r"), and no check below would match that word.
 CMD=${CMD//$'\r'/}
-# A line that ends in a backslash goes on in the next one.
-CMD=${CMD//\\$'\n'/ }
+TOOL=${CMD%%$'\n'*}
+CMD=${CMD#"$TOOL"}
+CMD=${CMD#$'\n'}
+[ "$TOOL" = PowerShell ] || TOOL=Bash
 [ -z "$CMD" ] && exit 0
 
 block() {
@@ -34,15 +38,19 @@ if [[ $CMD =~ $DASH ]] && [[ $CMD =~ $OUTBOUND ]]; then
   block "em-dash or en-dash (U+2013/U+2014) in commit/PR/comment text. Replace with -- or - and retry."
 fi
 
-# BARE: quoted text replaced by Q, so flags inside commit messages never match.
 # PLAIN: quote characters dropped but text kept, so `cat ".env"` and
-# `rm -rf "$HOME"` still match.
-BARE=$CMD
-while [[ $BARE =~ (\"[^\"]*\"|\'[^\']*\') ]]; do
-  BARE=${BARE/"${BASH_REMATCH[1]}"/Q}
-done
-PLAIN=${CMD//\"/}
-PLAIN=${PLAIN//\'/}
+# `rm -rf "$HOME"` still match. A line that ends in the escape character of its
+# shell goes on in the next one.
+PLAIN=${CMD//[\"\']/}
+if [ "$TOOL" = PowerShell ]; then
+  PLAIN=${PLAIN//\`$'\n'/ }
+  PLAIN=${PLAIN//\`/}
+  PLAIN=${PLAIN//\\//}
+  # Script blocks hold commands too: if ($ok) { rm ~ }
+  PLAIN=${PLAIN//[\{\}\)]/$'\n'}
+else
+  PLAIN=${PLAIN//\\$'\n'/ }
+fi
 
 # Sets SPLIT: the command split into simple commands on ; & | ( ` and newlines.
 split() {
@@ -62,36 +70,26 @@ cmd_index() {
   done
 }
 
+# One git command: its subcommand, then its arguments.
 check_git() {
-  local i=$1 sub="" t a dst force=0 del=0 nonopt=()
-  for t in "${tok[@]:i+1}"; do
+  local sub=$1 t a dst force=0 del=0 nonopt=()
+  shift
+  for t in "$@"; do
     [ "$t" = "--no-verify" ] && block "--no-verify bypasses git hooks. Fix the hook issue instead."
-  done
-  i=$((i + 1))
-  while [ "$i" -lt "${#tok[@]}" ]; do
-    t=${tok[i]}
-    case $t in
-      -C | -c) i=$((i + 2)) ;;
-      -*) i=$((i + 1)) ;;
-      *)
-        sub=$t
-        break
-        ;;
-    esac
   done
   case $sub in
     commit)
-      for t in "${tok[@]:i+1}"; do
+      for t in "$@"; do
         [[ $t =~ ^-[[:alpha:]]*n[[:alpha:]]*$ ]] && block "git commit -n is --no-verify; it bypasses pre-commit hooks. Fix the hook issue instead."
       done
       ;;
     reset | checkout)
-      for t in "${tok[@]:i+1}"; do
+      for t in "$@"; do
         [ "$t" = "--hard" ] && echo "warning: destructive git op. Verify intent before proceeding." >&2
       done
       ;;
     push)
-      for t in "${tok[@]:i+1}"; do
+      for t in "$@"; do
         case $t in
           --force | --force-with-lease* | --force-if-includes | --mirror) force=1 ;;
           --delete | -d) del=1 ;;
@@ -125,7 +123,8 @@ check_rm() {
     case $t in
       --recursive) recursive=1 ;;
       --*) ;;
-      -*) [[ $t =~ [rR] ]] && recursive=1 ;;
+      -*[rR]*) [[ $TOOL = PowerShell && $t != -[rR]* ]] || recursive=1 ;; # -Force holds an r
+      -*) ;;
       *) targets+=("$t") ;;
     esac
   done
@@ -139,7 +138,7 @@ check_rm() {
       '~'*)
         [ "$recursive" = 1 ] && block "rm -r on a home-directory path (~). Use the absolute path of the exact folder."
         ;;
-      '$HOME' | '${HOME}')
+      '$HOME' | '${HOME}' | '$env:USERPROFILE' | '$env:HOME')
         block "rm on the home directory itself."
         ;;
     esac
@@ -161,17 +160,22 @@ SECRET='(^|[/@=])(\.env(\.[[:alnum:]_.-]+)?|\.netrc|\.npmrc|\.pypirc|\.git-crede
 SAFE='\.env\.(example|sample|template|dist|defaults)$|\.pub$'
 
 check_secrets() {
-  local i=$1 w=$2 t skip=0 n pos=()
+  local i=$1 w=$2 t skip=0 n drop=0 pos=()
   case $w in
-    grep | egrep | fgrep | rg | sed | awk | gawk | jq | yq) skip=1 ;; # first positional is the pattern
+    grep | egrep | fgrep | rg | sed | awk | gawk | jq | yq | select-string | sls) skip=1 ;; # first positional is the pattern
   esac
   for t in "${tok[@]:i+1}"; do
-    [[ $t == -* ]] && continue
-    pos+=("$t")
+    if [ "$drop" = 1 ]; then
+      drop=0
+    elif [[ $TOOL = PowerShell && $t = -pattern ]]; then
+      drop=1 skip=0
+    elif [[ $t != -* ]]; then
+      pos+=("$t")
+    fi
   done
   n=${#pos[@]}
   case $w in
-    cp | scp | rsync) n=$((n - 1)) ;; # last positional is the destination
+    cp | scp | rsync | copy-item | copy | cpi) n=$((n - 1)) ;; # last positional is the destination
   esac
   [ "$n" -le "$skip" ] && return
   for t in "${pos[@]:skip:n-skip}"; do
@@ -181,18 +185,15 @@ check_secrets() {
   done
 }
 
-split "$BARE"
-while IFS= read -r seg; do
-  read -ra tok <<<"$seg"
-  [ "${#tok[@]}" -eq 0 ] && continue
-  cmd_index
-  [ "$CI" -ge "${#tok[@]}" ] && continue
-  w=${tok[CI]##*/}
-  [ "${w%.exe}" = git ] && check_git "$CI"
-done <<<"$SPLIT"
+each_git check_git
+
+# PowerShell does not care about upper and lower case.
+[ "$TOOL" = PowerShell ] && shopt -s nocasematch
+ASSIGN='^[[:space:]]*\$[[:alnum:]_:]+[[:space:]]*\+?=(.*)$' # $x = Get-Content .env
 
 split "$PLAIN"
 while IFS= read -r seg; do
+  [[ $TOOL = PowerShell && $seg =~ $ASSIGN ]] && seg=${BASH_REMATCH[1]}
   read -ra tok <<<"$seg"
   [ "${#tok[@]}" -eq 0 ] && continue
   cmd_index
@@ -200,10 +201,11 @@ while IFS= read -r seg; do
   w=${tok[CI]##*/}
   w=${w%.exe}
   case $w in
-    rm) check_rm "$CI" ;;
+    rm | remove-item | ri | rd | rmdir | del | erase) check_rm "$CI" ;;
     cat | head | tail | less | more | bat | tac | nl | strings | xxd | od | hexdump | base64 | \
       grep | egrep | fgrep | rg | sed | awk | gawk | cut | sort | uniq | diff | cmp | comm | paste | \
-      jq | yq | cp | scp | rsync | tar | zip | 7z | curl | source | . | gc | Get-Content)
+      jq | yq | cp | scp | rsync | tar | zip | 7z | curl | source | . | gc | Get-Content | type | \
+      select-string | sls | copy-item | copy | cpi)
       check_secrets "$CI" "$w"
       ;;
   esac

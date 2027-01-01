@@ -6,6 +6,8 @@
 
 - A line break in the description, source or reason of a fact could end the page's header early. What followed was read as its own keys, so a private page could come out of `brain export` as a public one. `brain` now writes each of these on one line.
 - `remember`, `correct` and `forget` refuse a token, key or JWT in the source and the reason too, not only in the description and the text.
+- `hooks/block-dangerous.sh` did not see a quoted branch name: `git push --force origin "main"` went through. It now reads a command's words with their quotes, and looks inside `bash -c '...'` as well.
+- No hook looked at Claude Code's PowerShell tool, which Claude can use in place of Bash on Windows. `block-dangerous.sh` now runs for it and knows PowerShell's own words, such as `Remove-Item -Recurse` on a drive root and `Get-Content .env`.
 
 ## 0.1.5 (2026-12-29)
 

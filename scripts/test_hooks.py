@@ -46,6 +46,11 @@ BASH_CASES = [
     # Deleting main on the remote.
     ("git push origin --delete main", 2),
     ("git push origin :main", 2),
+    # Quotes, a shell inside the shell, and git by its full path.
+    ('git push --force origin "main"', 2),
+    ("git push origin +'main'", 2),
+    ("bash -c 'git push --force origin main'", 2),
+    ("/usr/bin/git push --force origin main", 2),
     # Pushes that are fine.
     ("git push origin main", 0),
     ("git push origin feat/hooks", 0),
@@ -94,9 +99,36 @@ BASH_CASES = [
     ("git status", 0),
 ]
 
+# The same rules in the words of PowerShell.
+POWERSHELL_CASES = [
+    ("git push --force origin 'main'", 2),
+    ("git push `\n  --force origin main", 2),
+    ("if ($?) { git push --force origin main }", 2),
+    ('& "C:\\Program Files\\Git\\cmd\\git.exe" push -f origin main', 2),
+    (f"git commit {NO_VERIFY} -m 'it''s x'", 2),
+    (f"git commit -m @'\nwhy {NO_VERIFY} is banned\n'@", 0),
+    ("git push --force-with-lease origin 'feat/hooks'", 0),
+    ("Remove-Item -Recurse -Force C:\\", 2),
+    ("Remove-Item -Recurse -Force ~", 2),
+    ("rm -r -fo $HOME", 2),
+    ("ri $env:USERPROFILE -Recurse", 2),
+    ("Remove-Item -Recurse -Force .\\build", 0),
+    ("Remove-Item ~\\notes.txt -Force", 0),
+    ("Get-Content .env", 2),
+    ("$key = get-content -Path .\\app\\.env -Raw", 2),
+    ("type ~\\.ssh\\id_ed25519", 2),
+    ("Select-String -Path .env -Pattern KEY", 2),
+    ("Copy-Item .env backup.txt", 2),
+    ("Get-Content .env.example", 0),
+    ("Select-String '.env' README.md", 0),
+    (f"git commit -m 'a {DASH} b'", 2),
+    ("git status", 0),
+]
+
 CASES = [
-    ("block-dangerous.sh", {"tool_input": {"command": cmd}}, want)
-    for cmd, want in BASH_CASES
+    ("block-dangerous.sh", {"tool_name": tool, "tool_input": {"command": cmd}}, want)
+    for tool, cases in (("Bash", BASH_CASES), ("PowerShell", POWERSHELL_CASES))
+    for cmd, want in cases
 ] + [
     ("check-dashes.sh", {"tool_input": {"content": f"a {DASH} b"}}, 2),
     (
@@ -113,7 +145,7 @@ if not shutil.which("jq", path=ENV["PATH"]):
 failed = 0
 for script, payload, want in CASES:
     r = subprocess.run(
-        [BASH, script],
+        [BASH, (HOOKS / script).as_posix()],
         cwd=HOOKS,
         env=ENV,
         input=json.dumps(payload),

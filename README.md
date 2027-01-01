@@ -15,7 +15,7 @@ My agent setup, packaged so you can use it: 15 skills, 7 subagents, safety hooks
 claude plugin install agent-brain --marketplace Sagargupta16/agent-brain
 ```
 
-Every Claude Code session you start from then on has it: a skill loads when your request fits it, and the hooks look at each Bash command before it runs. Codex and Kiro have [their own steps](#install).
+Every Claude Code session you start from then on has it: a skill loads when your request fits it, and the hooks look at each Bash or PowerShell command before it runs. Codex and Kiro have [their own steps](#install).
 
 **[How it works](#how-it-works) | [What's inside](#whats-inside) | [Install for your agent](#install) | [The brain](#the-brain) | [Where things are kept](#where-things-are-kept) | [Remove it](#remove-it)**
 
@@ -43,7 +43,7 @@ It encodes one opinionated workflow (DevOps and full-stack work across 60+ repos
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/architecture-light.svg">
-  <img width="880" src="docs/diagrams/architecture-light.svg" alt="agent-brain architecture. On your machine, three agent hosts (Claude Code, Codex and Kiro) connect over stdio MCP to brain mcp, which serves recall, remember, correct and forget. brain mcp reads and writes the fact pages in ~/.agent-brain, one markdown file per fact with its source, and rebuilds INDEX.md, one line per active fact. Claude Code also loads the Claude Code plugin: safety hooks for Bash, Write/Edit and PreCompact, 15 skills and 7 subagents. Codex and Kiro get the skills and the rules digest from the installer. Sharing is by hand: public pages are exported and sent as a pull request to the GitHub repo, where CI runs scripts/check.py and the pages merge into brain/learnings at 0 problems; install.sh --seed copies the 27 public lessons back into a brain.">
+  <img width="880" src="docs/diagrams/architecture-light.svg" alt="agent-brain architecture. On your machine, three agent hosts (Claude Code, Codex and Kiro) connect over stdio MCP to brain mcp, which serves recall, remember, correct and forget. brain mcp reads and writes the fact pages in ~/.agent-brain, one markdown file per fact with its source, and rebuilds INDEX.md, one line per active fact. Claude Code also loads the Claude Code plugin: safety hooks for shell commands, Write/Edit and PreCompact, 15 skills and 7 subagents. Codex and Kiro get the skills and the rules digest from the installer. Sharing is by hand: public pages are exported and sent as a pull request to the GitHub repo, where CI runs scripts/check.py and the pages merge into brain/learnings at 0 problems; install.sh --seed copies the 27 public lessons back into a brain.">
 </picture>
 
 The spec behind the picture is [`docs/diagrams/architecture.yaml`](docs/diagrams/architecture.yaml), rendered with [orrery](https://github.com/Sagargupta16/orrery).
@@ -91,7 +91,7 @@ In Claude Code you can also call one by name: `/agent-brain:ship`.
 
 | Hook | Runs | What it does |
 | --- | --- | --- |
-| [`block-dangerous.sh`](hooks/block-dangerous.sh) | before every Bash command | Blocks `rm` on a drive root or the home directory, `--no-verify` and `commit -n`, force-push to or deleting main in any flag order or refspec form, reading secret files (`.env`, SSH keys) through the shell, and em or en dashes in commit and PR text |
+| [`block-dangerous.sh`](hooks/block-dangerous.sh) | before every Bash or PowerShell command | Blocks `rm` on a drive root or the home directory, `--no-verify` and `commit -n`, force-push to or deleting main in any flag order, quoting or refspec form, reading secret files (`.env`, SSH keys) through the shell, and em or en dashes in commit and PR text |
 | [`check-dashes.sh`](hooks/check-dashes.sh) | before every file write or edit | Blocks new em and en dashes |
 | [`precompact-save-reminder.sh`](hooks/precompact-save-reminder.sh) | before the session is compacted | Reminds you to run `save-session` |
 

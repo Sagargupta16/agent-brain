@@ -21,7 +21,7 @@ nodes:
   claude: { icon: logos:claude-code, label: Claude Code, in: hosts, evidence: "install.sh:89" }
   codex: { icon: logos:codex, label: Codex, note: "skills, AGENTS.md digest", in: hosts, evidence: "install.sh:100" }
   kiro: { icon: logos:kiro, label: Kiro, note: "skills, steering digest", in: hosts, evidence: "install.sh:110" }
-  hooks: { icon: tabler:shield-check, label: Safety hooks, note: "Bash, Write/Edit, PreCompact", in: plugin, evidence: hooks/hooks.json }
+  hooks: { icon: tabler:shield-check, label: Safety hooks, note: "shell, Write/Edit, PreCompact", in: plugin, evidence: hooks/hooks.json }
   skills: { icon: tabler:book, label: 15 skills, in: plugin, evidence: skills/ }
   agents: { icon: tabler:robot, label: 7 subagents, in: plugin, evidence: agents/ }
   mcp: { icon: logos:model-context-protocol-icon, label: brain mcp, note: "recall, remember, correct, forget", in: machine, evidence: "bin/brain.py:458#serve_mcp" }
