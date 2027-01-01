@@ -64,6 +64,12 @@ BASH_CASES = [
     ("git commit -n -m x", 2),
     ("git commit -am x", 0),
     (f'git commit -m "explain why {NO_VERIFY} is banned"', 0),
+    (f"git merge {NO_VERIFY} feat/hooks", 2),
+    (f'git grep -n -e "{NO_VERIFY}"', 0),
+    (f'git log -S "{NO_VERIFY}"', 0),
+    # A $ at the end of a string or a word stands for itself.
+    ('git log | grep -v "^$"; git push --force origin main', 2),
+    ("echo $; git push --force origin main", 2),
     # rm on a drive root or the home directory.
     ("rm -rf /", 2),
     ("rm -rf /*", 2),
@@ -108,6 +114,9 @@ POWERSHELL_CASES = [
     ('& "C:\\Program Files\\Git\\cmd\\git.exe" push -f origin main', 2),
     (f"git commit {NO_VERIFY} -m 'it''s x'", 2),
     (f"git commit -m @'\nwhy {NO_VERIFY} is banned\n'@", 0),
+    ("$out = git push --force origin main 2>&1", 2),
+    ("$null = & git push --force origin main", 2),
+    ("$out = git push --force origin feat/hooks", 0),
     ("git push --force-with-lease origin 'feat/hooks'", 0),
     ("Remove-Item -Recurse -Force C:\\", 2),
     ("Remove-Item -Recurse -Force ~", 2),
@@ -156,6 +165,7 @@ COMMIT_CASES = [
     ("Bash", "cd sub && git add deep.py && git commit -m x", "sub/deep.py"),
     ("Bash", "git add -f ignored.txt; git commit -m x", "ignored.txt"),
     ("Bash", 'for f in *.py; do git add "$f"; done; git commit -m x', "leak.py"),
+    ("Bash", 'git diff --name-only | grep -E "\\.py$"; git add leak.py; git commit -m x', "leak.py"),
     # Files that the commit stages by itself.
     ("Bash", "git commit -a -m x", "tracked.txt"),
     ("Bash", "git commit -S -am x", "tracked.txt"),
@@ -171,6 +181,8 @@ COMMIT_CASES = [
     ("PowerShell", "git add `\n  leak.py\n& git commit -m @'\nx\n'@", "leak.py"),
     ("PowerShell", '$r = "..\\two words"; git -C $r commit -m x', "leak.py"),
     ("PowerShell", "git commit -am x", "tracked.txt"),
+    ("PowerShell", "$out = git commit -am x", "tracked.txt"),
+    ("PowerShell", "$files = @('leak.py'); git add $files; git commit -m x", "leak.py"),
     # The key is not part of this commit.
     ("Bash", "git add clean.txt; git commit -m x", None),
     ("Bash", 'git add clean.txt; git commit -m "git add . -a"', None),
@@ -183,6 +195,13 @@ COMMIT_CASES = [
     ("Bash", "git add leak.py; git status", None),
     ("Bash", 'grep -rn "git commit -am" .', None),
     ("PowerShell", "git add .\\clean.txt; git commit -m 'git add .'", None),
+]
+# In a folder with a leak.py that is no repo yet, and files of placeholders and of a real key among them.
+NEW_REPO_CASES = [
+    ("Bash", 'git init; git add .; git commit -m "init"', "leak.py"),
+    ("PowerShell", 'git init; git add .; git commit -m "init"', "leak.py"),
+    ("Bash", "git init; git add examples.env; git commit -m init", None),
+    ("Bash", "git init; git add mixed.env; git commit -m init", "mixed.env"),
 ]
 # The same repo once leak.py and a file with a hostile name are staged.
 EVIL = "$(touch pwned); touch pwned `touch pwned` .py"
@@ -246,16 +265,31 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
     repo = scratch_repo(pathlib.Path(tmp) / "repo", key)
     git(scratch_repo(pathlib.Path(tmp) / "two words", key), "add", "leak.py")
 
-    def commit(tool: str, command: str, names: str | None) -> bool:
+    def commit(tool: str, command: str, names: str | None, cwd: pathlib.Path = repo) -> bool:
         payload = {
             "hook_event_name": "PreToolUse",
             "tool_name": tool,
             "tool_input": {"command": command},
         }
         # The reason names the file and never the key.
-        return run("secret-guard.sh", payload, 2 if names else 0, repo, names or "", key)
+        return run("secret-guard.sh", payload, 2 if names else 0, cwd, names or "", key)
 
     results += [commit(*case) for case in COMMIT_CASES]
+    plain = pathlib.Path(tmp) / "plain"
+    plain.mkdir()
+    aws = "AK" + "IA"  # split, like the words below
+    examples = "\n".join(
+        [
+            "url=postgres" + "://postgres:postgres@localhost:5432/app",
+            "url=postgres" + "://${USER}:${PASS}@host/db",
+            "pass" + 'word = "${var.db_password}"',
+            f"key={aws}IOSFODNN7EXAMPLE",
+        ]
+    )
+    (plain / "leak.py").write_text(f'KEY = "{key}"\n', encoding="utf-8")
+    (plain / "examples.env").write_text(f"{examples}\n", encoding="utf-8")
+    (plain / "mixed.env").write_text(f"{examples} example {aws}{'7' * 16}\n", encoding="utf-8")
+    results += [commit(*case, cwd=plain) for case in NEW_REPO_CASES]
     git(repo, "add", "clean.txt")
     git(repo, "commit", "-m", "chore: add clean.txt")
     (repo / EVIL).write_text(f'KEY = "{key}"\n', encoding="utf-8")

@@ -92,7 +92,7 @@ In Claude Code you can also call one by name: `/agent-brain:ship`.
 | Hook | Runs | What it does |
 | --- | --- | --- |
 | [`block-dangerous.sh`](hooks/block-dangerous.sh) | before every Bash or PowerShell command | Blocks `rm` on a drive root or the home directory, `--no-verify` and `commit -n`, force-push to or deleting main in any flag order, quoting or refspec form, reading secret files (`.env`, SSH keys) through the shell, and em or en dashes in commit and PR text |
-| [`secret-guard.sh`](hooks/secret-guard.sh) | before every `git commit`, from Bash or PowerShell | Blocks the commit when a file it would take in holds something that looks like a key or token: what is staged, what a `git add` in the same command adds, tracked changes with `-a`, and files the commit names. It names the file, never the value. A file that the same command writes is not seen |
+| [`secret-guard.sh`](hooks/secret-guard.sh) | before every `git commit`, from Bash or PowerShell | Blocks the commit when a file it would take in holds something that looks like a key or token: what is staged, what a `git add` in the same command adds, tracked changes with `-a`, and files the commit names. Placeholders such as `password = "${DB_PASSWORD}"` pass. It names the file, never the value. A file that the same command writes is not seen |
 | [`check-dashes.sh`](hooks/check-dashes.sh) | before every file write or edit | Blocks new em and en dashes |
 | [`precompact-save-reminder.sh`](hooks/precompact-save-reminder.sh) | before the session is compacted | Reminds you to run `save-session` |
 

@@ -74,9 +74,14 @@ cmd_index() {
 check_git() {
   local sub=$1 t a dst force=0 del=0 nonopt=()
   shift
-  for t in "$@"; do
-    [ "$t" = "--no-verify" ] && block "--no-verify bypasses git hooks. Fix the hook issue instead."
-  done
+  case $sub in
+    # Elsewhere it is no flag but text to look for: git log -S "--no-verify".
+    commit | push | merge | pull | rebase | am | cherry-pick)
+      for t in "$@"; do
+        [ "$t" = "--no-verify" ] && block "--no-verify bypasses git hooks. Fix the hook issue instead."
+      done
+      ;;
+  esac
   case $sub in
     commit)
       for t in "$@"; do
