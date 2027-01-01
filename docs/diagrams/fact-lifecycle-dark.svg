@@ -14,7 +14,7 @@ nodes:
   start: { shape: initial }
   active: { shape: state, label: Active, note: "recalled, in INDEX.md, exported if public", evidence: "bin/brain.py:250" }
   corrected: { shape: state, label: Corrected, note: superseded_by names the new page, evidence: "bin/brain.py:275#superseded_by" }
-  withdrawn: { shape: state, label: Withdrawn, note: reason and date kept, align: corrected, evidence: "bin/brain.py:283#withdrawn" }
+  withdrawn: { shape: state, label: Withdrawn, note: reason and date kept, align: corrected, evidence: "bin/brain.py:286#withdrawn" }
 
 edges:
   - start -> active: { label: "remember [new name, no secrets]", evidence: "bin/brain.py:240#scan_text" }

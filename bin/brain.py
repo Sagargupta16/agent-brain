@@ -22,7 +22,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-VERSION = "0.1.5"
+VERSION = "0.1.6"
 TYPES = ("user", "feedback", "project", "reference", "playbook")
 STATUSES = ("active", "corrected", "withdrawn")
 VISIBILITY = ("private", "public")
@@ -130,7 +130,7 @@ def render(meta: dict[str, str], body: str) -> str:
     )
     head = []
     for k in keys:
-        v = meta[k]
+        v = " ".join(meta[k].splitlines())  # a second line would be read as a key
         head.append(
             f"{k}: {json.dumps(v) if ': ' in v or v.startswith(('[', '{', '#', '*')) else v}"
         )
@@ -237,7 +237,7 @@ class Brain:
             raise SystemExit(
                 f"brain: {name} exists; use `brain correct {name} ...` to replace it"
             )
-        problems = scan_text(description + "\n" + body)
+        problems = scan_text("\n".join((description, source or "", body)))
         if problems:
             raise SystemExit("brain: refusing to save, " + "; ".join(problems))
         meta = {
@@ -279,6 +279,9 @@ class Brain:
 
     def forget(self, slug: str, reason: str) -> Page:
         page = self.find(slug)
+        problems = scan_text(reason or "")
+        if problems:
+            raise SystemExit("brain: refusing to save, " + "; ".join(problems))
         page.meta.update(
             status="withdrawn",
             withdrawn=today(),

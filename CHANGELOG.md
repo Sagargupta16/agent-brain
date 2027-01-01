@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.6 (2027-01-01)
+
+### Fixed
+
+- A line break in the description, source or reason of a fact could end the page's header early. What followed was read as its own keys, so a private page could come out of `brain export` as a public one. `brain` now writes each of these on one line.
+- `remember`, `correct` and `forget` refuse a token, key or JWT in the source and the reason too, not only in the description and the text.
+
 ## 0.1.5 (2026-12-29)
 
 ### Fixed
