@@ -38,7 +38,7 @@ python bin/brain.py --dir "$d" lint
 ```
 
 - `scripts/check.py` must report 0 problems. It blocks en and em dashes (write `--` or `-`), secret-shaped strings, absolute home paths, bad skill frontmatter, broken relative markdown links and brain page problems.
-- `scripts/test_hooks.py` needs bash and jq. On Windows it uses Git Bash; set `HOOK_BASH` to use another bash.
+- `scripts/test_hooks.py` needs bash, git and jq. On Windows it uses Git Bash; set `HOOK_BASH` to use another bash.
 - skillcheck runs through `npx`, so you need Node.
 - Optional: point `AGENT_BRAIN_LEAKWORDS` at a local file of private words, one per line, and `check.py` blocks those too. Never commit that file.
 

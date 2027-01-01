@@ -2,6 +2,10 @@
 
 ## 0.1.6 (2027-01-01)
 
+### Added
+
+- `hooks/secret-guard.sh` stops a `git commit` that would take in a key or token: in what is staged, in what a `git add` in the same command adds, with `-a`, or in a file the commit names. It names the file and never the value. The same hook ships in the `dev-rules` plugin of `claude-skills`. `scripts/test_hooks.py` has 33 cases for it.
+
 ### Fixed
 
 - A line break in the description, source or reason of a fact could end the page's header early. What followed was read as its own keys, so a private page could come out of `brain export` as a public one. `brain` now writes each of these on one line.

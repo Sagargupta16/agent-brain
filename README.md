@@ -7,7 +7,7 @@ My agent setup, packaged so you can use it: 15 skills, 7 subagents, safety hooks
   <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="docs/readme/install-dark-phone.svg">
   <source media="(max-width: 1011px)" srcset="docs/readme/install-light-phone.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/install-dark.svg">
-  <img src="docs/readme/install-light.svg" width="880" alt="In a terminal, claude plugin install agent-brain --marketplace Sagargupta16/agent-brain adds 15 skills, 7 subagents and 3 hooks, such as save-session, code-reviewer and block-dangerous, and the brain command. Later someone asks Claude Code: force-push my fix to main. The block-dangerous hook runs before git push --force origin main and answers: blocked: force-push to main/master. Push to a feature branch or get explicit permission.">
+  <img src="docs/readme/install-light.svg" width="880" alt="In a terminal, claude plugin install agent-brain --marketplace Sagargupta16/agent-brain adds 15 skills, 7 subagents and 4 hooks, such as save-session, code-reviewer and block-dangerous, and the brain command. Later someone asks Claude Code: force-push my fix to main. The block-dangerous hook runs before git push --force origin main and answers: blocked: force-push to main/master. Push to a feature branch or get explicit permission.">
 </picture>
 </p>
 
@@ -57,7 +57,7 @@ The spec behind the picture is [`docs/diagrams/architecture.yaml`](docs/diagrams
 | Brain | One fact per markdown file, with its source. Keyword recall (BM25), an `INDEX.md`, and a stdio MCP server. Python standard library only | [`bin/brain.py`](bin/brain.py) |
 | Skills | 15 ways of working, [listed below](#the-skills) | [`skills/`](skills/) |
 | Subagents | code-reviewer, debugger, dependency-updater, git-assistant, pr-analyzer, refactorer, test-runner | [`agents/`](agents/) |
-| Hooks | Three checks that run by themselves, [listed below](#the-hooks) | [`hooks/`](hooks/) |
+| Hooks | Four checks that run by themselves, [listed below](#the-hooks) | [`hooks/`](hooks/) |
 | Learnings | 27 public lessons from real failures (lockfile drift, PR checks that stall, SonarCloud gates, Windows shell traps), each failure paired with the fix that worked | [`brain/learnings/`](brain/learnings/README.md) |
 | Playbooks | Debugging, review bar, git workflow, refactor rules, session patterns, stack decisions | [`brain/playbooks/`](brain/playbooks/README.md) |
 | Rules | Always-on rules (git safety, secrets, proof before "done", delivery order), plus Python, JS and IaC rules and an example prompt vocabulary | [`rules/`](rules/) |
@@ -92,6 +92,7 @@ In Claude Code you can also call one by name: `/agent-brain:ship`.
 | Hook | Runs | What it does |
 | --- | --- | --- |
 | [`block-dangerous.sh`](hooks/block-dangerous.sh) | before every Bash or PowerShell command | Blocks `rm` on a drive root or the home directory, `--no-verify` and `commit -n`, force-push to or deleting main in any flag order, quoting or refspec form, reading secret files (`.env`, SSH keys) through the shell, and em or en dashes in commit and PR text |
+| [`secret-guard.sh`](hooks/secret-guard.sh) | before every `git commit`, from Bash or PowerShell | Blocks the commit when a file it would take in holds something that looks like a key or token: what is staged, what a `git add` in the same command adds, tracked changes with `-a`, and files the commit names. It names the file, never the value. A file that the same command writes is not seen |
 | [`check-dashes.sh`](hooks/check-dashes.sh) | before every file write or edit | Blocks new em and en dashes |
 | [`precompact-save-reminder.sh`](hooks/precompact-save-reminder.sh) | before the session is compacted | Reminds you to run `save-session` |
 
